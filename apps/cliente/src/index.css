@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+@import '@santa-ana/ui/theme.css';
+
+@layer base {
+  body {
+    font-family: var(--font-texto);
+    background-color: var(--color-fundo-claro);
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-titulo);
+  }
+}

@@ -1,0 +1,11 @@
+@source "./";
+
+@theme {
+  --color-primaria: #1c4fa1;
+  --color-primaria-escura: #0f2d63;
+  --color-fundo-claro: #eaf1fb;
+  --color-sucesso: #18905f;
+  --color-alerta: #c2410c;
+  --font-titulo: 'Outfit', system-ui, sans-serif;
+  --font-texto: 'Nunito Sans', system-ui, sans-serif;
+}

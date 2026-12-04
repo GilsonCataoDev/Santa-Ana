@@ -1,0 +1,29 @@
+{
+  "name": "farmacia-santa-ana-app",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev:cliente": "pnpm --filter @santa-ana/cliente dev",
+    "dev:painel": "pnpm --filter @santa-ana/painel dev",
+    "db:reset": "pnpm exec supabase db reset",
+    "db:types": "pnpm exec supabase gen types typescript --local > packages/shared/src/database.types.ts",
+    "lint": "eslint .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "eslint-config-prettier": "^10.1.1",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "supabase": "^2.20.12",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}
