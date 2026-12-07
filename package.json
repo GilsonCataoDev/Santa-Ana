@@ -9,6 +9,8 @@
   "scripts": {
     "dev:cliente": "pnpm --filter @santa-ana/cliente dev",
     "dev:painel": "pnpm --filter @santa-ana/painel dev",
+    "dev:demo": "pnpm --filter @santa-ana/demo dev",
+    "build:demo": "pnpm --filter @santa-ana/demo build",
     "db:reset": "pnpm exec supabase db reset",
     "db:types": "pnpm exec supabase gen types typescript --local > packages/shared/src/database.types.ts",
     "lint": "eslint .",

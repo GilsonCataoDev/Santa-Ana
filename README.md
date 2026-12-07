@@ -2,6 +2,9 @@
 
 Estrutura inicial (monorepo) do aplicativo de delivery próprio da **Farmácia Santa Ana** para as filiais de **Ribeirão-PE** e **Garanhuns-PE**.
 
+> **Demonstração Interativa ao Vivo (GitHub Pages):** https://gilsoncataodev.github.io/Santa-Ana/
+> Funciona 100% no navegador com persistência local (`localStorage`), permitindo testar App Cliente, Painel Balcão, Fila Farmacêutica, CSV A7Pharma e Entregadores lado a lado sem servidor.
+
 ## Stack
 
 - **Monorepo:** `pnpm` workspaces
@@ -16,7 +19,8 @@ Estrutura inicial (monorepo) do aplicativo de delivery próprio da **Farmácia S
 farmacia-santa-ana-app/
 ├── apps/
 │   ├── cliente/          # PWA mobile-first do cliente (porta 5173)
-│   └── painel/           # Painel web da loja com Kanban Realtime (porta 5174)
+│   ├── painel/           # Painel web da loja com Kanban Realtime (porta 5174)
+│   └── demo/             # Demonstração interativa zero-backend para GitHub Pages (porta 5175)
 ├── packages/
 │   ├── shared/           # Tipos gerados do Supabase, schemas Zod e utilitários
 │   └── ui/               # Tokens visuais e componentes base (Button, Card, Badge, Input)
@@ -102,6 +106,9 @@ pnpm dev:cliente
 
 # Painel da loja - http://localhost:5174
 pnpm dev:painel
+
+# Demonstração interativa (sem backend) - http://localhost:5175
+pnpm dev:demo
 ```
 
 ## Scripts disponíveis na raiz
@@ -110,6 +117,8 @@ pnpm dev:painel
 | ------------------- | -------------------------------------------------------------------- |
 | `pnpm dev:cliente`  | Inicia o PWA do cliente em `http://localhost:5173`                   |
 | `pnpm dev:painel`   | Inicia o painel web da loja em `http://localhost:5174`               |
+| `pnpm dev:demo`     | Inicia a demonstração interativa em `http://localhost:5175`          |
+| `pnpm build:demo`   | Compila a demonstração estática em `apps/demo/dist`                  |
 | `pnpm db:reset`     | Reaplica migrations e `supabase/seed.sql` no Postgres local          |
 | `pnpm db:types`     | Gera `packages/shared/src/database.types.ts` a partir do banco local |
 | `pnpm lint`         | Executa ESLint em todo o monorepo                                    |
