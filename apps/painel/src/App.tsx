@@ -1,8 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LayoutPainel } from './components/LayoutPainel';
+import { EntregadoresPage } from './pages/EntregadoresPage';
 import { LoginPage } from './pages/LoginPage';
+import { LojaPage } from './pages/LojaPage';
 import { PedidosPage } from './pages/PedidosPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { ProdutosPage } from './pages/ProdutosPage';
+import { ReceitasPage } from './pages/ReceitasPage';
 
 export function App() {
   return (
@@ -12,33 +15,10 @@ export function App() {
         <Route element={<LayoutPainel />}>
           <Route index element={<Navigate to="/pedidos" replace />} />
           <Route path="pedidos" element={<PedidosPage />} />
-          <Route
-            path="receitas"
-            element={
-              <PlaceholderPage
-                titulo="Receitas"
-                descricao="Etapa futura: fila exclusiva do farmacêutico da filial para validar receitas anexadas com registro em log_acesso_receita."
-              />
-            }
-          />
-          <Route
-            path="produtos"
-            element={
-              <PlaceholderPage
-                titulo="Produtos e Estoque"
-                descricao="Etapa futura: gestão do estoque por filial e importação de CSV do A7Pharma via Edge Function importar-estoque."
-              />
-            }
-          />
-          <Route
-            path="entregadores"
-            element={
-              <PlaceholderPage
-                titulo="Entregadores"
-                descricao="Etapa futura: atribuição de entregas, conferência de receita física na entrega e zonas de entrega."
-              />
-            }
-          />
+          <Route path="receitas" element={<ReceitasPage />} />
+          <Route path="produtos" element={<ProdutosPage />} />
+          <Route path="entregadores" element={<EntregadoresPage />} />
+          <Route path="loja" element={<LojaPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

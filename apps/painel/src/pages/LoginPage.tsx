@@ -9,6 +9,14 @@ const loginSchema = z.object({
   password: z.string().min(6, 'A senha deve ter ao menos 6 caracteres'),
 });
 
+const CONTAS_DEMO = [
+  { label: 'Admin Ribeirão', email: 'admin.ribeirao@santaana.local' },
+  { label: 'Farmacêutico Ribeirão', email: 'farma.ribeirao@santaana.local' },
+  { label: 'Atendente Ribeirão', email: 'atendente.ribeirao@santaana.local' },
+  { label: 'Entregador Ribeirão', email: 'entregador.ribeirao@santaana.local' },
+  { label: 'Admin Garanhuns', email: 'admin.garanhuns@santaana.local' },
+] as const;
+
 export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -78,6 +86,30 @@ export function LoginPage() {
             Abrir esqueleto do Kanban (sem login)
           </Button>
         </form>
+
+        {import.meta.env.DEV ? (
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              Preenchimento rápido (ambiente local · senha 123456)
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {CONTAS_DEMO.map((conta) => (
+                <button
+                  key={conta.email}
+                  type="button"
+                  onClick={() => {
+                    setEmail(conta.email);
+                    setPassword('123456');
+                    setErro(null);
+                  }}
+                  className="rounded-lg bg-fundo-claro px-2.5 py-1 text-xs font-semibold text-primaria-escura hover:bg-primaria/15"
+                >
+                  {conta.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </Card>
     </div>
   );

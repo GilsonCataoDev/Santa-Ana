@@ -7,6 +7,7 @@ const MENU_ITENS = [
   { to: '/receitas', label: 'Receitas' },
   { to: '/produtos', label: 'Produtos' },
   { to: '/entregadores', label: 'Entregadores' },
+  { to: '/loja', label: 'Loja e Relatório' },
 ];
 
 export function LayoutPainel() {
