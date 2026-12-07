@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CATEGORIAS_INICIO, formatarReal } from '@santa-ana/shared';
+import {
+  CATEGORIAS_INICIO,
+  formatarReal,
+  limparDigitos,
+  verificarFilialAberta,
+} from '@santa-ana/shared';
 import { Badge, Button, Card, Input } from '@santa-ana/ui';
 import { useFilial } from '../context/filial-context';
 import { supabase } from '../lib/supabase';
@@ -10,22 +15,74 @@ export function InicioPage() {
   const navigate = useNavigate();
   const { filiais, filialSelecionada, selecionarFilial, carregando, erro } = useFilial();
   const [termoBusca, setTermoBusca] = useState('');
+  const [cepOuBairro, setCepOuBairro] = useState('');
+  const [resultadoCobertura, setResultadoCobertura] = useState<{
+    tipo: 'ok' | 'aviso';
+    mensagem: string;
+  } | null>(null);
 
-  const { data: zonas = [] } = useQuery({
-    queryKey: ['zonas-entrega', filialSelecionada?.id],
-    enabled: Boolean(filialSelecionada?.id),
+  const { data: todasZonas = [] } = useQuery({
+    queryKey: ['todas-zonas-ativas'],
     queryFn: async () => {
-      if (!filialSelecionada) return [];
-      const { data, error } = await supabase
+      const { data, error: dbError } = await supabase
         .from('zona_entrega')
         .select('*')
-        .eq('filial_id', filialSelecionada.id)
         .order('bairro');
 
-      if (error) throw error;
+      if (dbError) throw dbError;
       return data ?? [];
     },
   });
+
+  const zonasFilialAtiva = todasZonas.filter((z) => z.filial_id === filialSelecionada?.id);
+
+  const aoConsultarCobertura = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const entrada = cepOuBairro.trim();
+    if (!entrada) {
+      setResultadoCobertura(null);
+      return;
+    }
+
+    const digitos = limparDigitos(entrada);
+    if (digitos.length >= 4) {
+      const filialPorCep = filiais.find((f) => f.cep_prefixo && digitos.startsWith(f.cep_prefixo));
+      if (filialPorCep) {
+        selecionarFilial(filialPorCep.id);
+        setResultadoCobertura({
+          tipo: 'ok',
+          mensagem: `CEP atendido pela loja ${filialPorCep.nome} (${filialPorCep.cidade}).`,
+        });
+        return;
+      }
+    }
+
+    const termoNorm = entrada.toLowerCase();
+    const zonaEncontrada = todasZonas.find(
+      (z) =>
+        z.bairro.toLowerCase().includes(termoNorm) || z.cidade.toLowerCase().includes(termoNorm),
+    );
+
+    if (zonaEncontrada) {
+      const filial = filiais.find((f) => f.id === zonaEncontrada.filial_id);
+      if (filial) {
+        selecionarFilial(filial.id);
+        setResultadoCobertura({
+          tipo: 'ok',
+          mensagem: `Atendemos ${zonaEncontrada.bairro} por ${filial.cidade}: taxa ${formatarReal(
+            zonaEncontrada.taxa,
+          )} em ~${zonaEncontrada.prazo_min} min.`,
+        });
+        return;
+      }
+    }
+
+    setResultadoCobertura({
+      tipo: 'aviso',
+      mensagem:
+        'Não encontramos esse CEP ou bairro nas zonas de entrega cadastradas. Você ainda pode comprar com retirada na loja ou falar no WhatsApp.',
+    });
+  };
 
   const aoBuscar = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -43,6 +100,31 @@ export function InicioPage() {
           <Badge variante="sucesso">2 lojas em PE</Badge>
         </div>
 
+        <Card>
+          <form onSubmit={aoConsultarCobertura} className="flex gap-2">
+            <div className="flex-1">
+              <Input
+                placeholder="Digite seu CEP (ex.: 55540) ou bairro..."
+                value={cepOuBairro}
+                onChange={(e) => setCepOuBairro(e.target.value)}
+                aria-label="Escolher loja por CEP ou bairro"
+              />
+            </div>
+            <Button type="submit" variante="secundaria">
+              Verificar
+            </Button>
+          </form>
+          {resultadoCobertura ? (
+            <p
+              className={`mt-2 text-xs font-semibold ${
+                resultadoCobertura.tipo === 'ok' ? 'text-sucesso' : 'text-alerta'
+              }`}
+            >
+              {resultadoCobertura.mensagem}
+            </p>
+          ) : null}
+        </Card>
+
         {carregando ? (
           <Card>
             <p className="text-sm text-slate-500">Carregando filiais...</p>
@@ -57,6 +139,7 @@ export function InicioPage() {
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {filiais.map((filial) => {
               const selecionada = filialSelecionada?.id === filial.id;
+              const statusHorario = verificarFilialAberta(filial.horarios);
               return (
                 <button
                   key={filial.id}
@@ -72,11 +155,16 @@ export function InicioPage() {
                     <span className="font-titulo text-sm font-bold text-primaria-escura">
                       {filial.cidade}
                     </span>
-                    {selecionada ? <Badge variante="primaria">Ativa</Badge> : null}
+                    <div className="flex flex-wrap justify-end gap-1">
+                      <Badge variante={statusHorario.aberta ? 'sucesso' : 'alerta'}>
+                        {statusHorario.aberta ? 'Aberta agora' : 'Fechada agora'}
+                      </Badge>
+                      {selecionada ? <Badge variante="primaria">Ativa</Badge> : null}
+                    </div>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">{filial.endereco}</p>
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    RT: {filial.farmaceutico_nome} · {filial.crf}
+                  <p className="mt-0.5 text-[11px] text-slate-500">
+                    Hoje: {statusHorario.horarioHoje} · {filial.crf}
                   </p>
                 </button>
               );
@@ -131,7 +219,7 @@ export function InicioPage() {
             Áreas de entrega · {filialSelecionada.cidade}
           </h2>
           <Card className="flex flex-col gap-2">
-            {zonas.map((zona) => (
+            {zonasFilialAtiva.map((zona) => (
               <div
                 key={zona.id}
                 className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs last:border-none last:pb-0"
