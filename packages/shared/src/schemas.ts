@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { limparDigitos } from './utils';
+import { limparDigitos } from './utils.ts';
 
 export const cepSchema = z
   .string()

@@ -1,4 +1,4 @@
-import type { Enums } from './database.types';
+import type { Enums } from './database.types.ts';
 
 const formatadorBrl = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -52,3 +52,53 @@ export const CATEGORIAS_INICIO = [
   'Perfumaria',
   'Remédios com receita',
 ] as const;
+
+export interface StatusHorarioFilial {
+  aberta: boolean;
+  horarioHoje: string;
+}
+
+function minutosDoDia(hhmm: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return h * 60 + m;
+}
+
+/** Verifica se a filial está aberta no momento com base em `horarios` (`seg_sab`, `dom`). */
+export function verificarFilialAberta(
+  horarios: unknown,
+  agora: Date = new Date(),
+): StatusHorarioFilial {
+  const mapa =
+    horarios && typeof horarios === 'object'
+      ? (horarios as { seg_sab?: unknown; dom?: unknown })
+      : null;
+
+  const ehDomingo = agora.getDay() === 0;
+  const faixaBruta = ehDomingo ? mapa?.dom : mapa?.seg_sab;
+  const faixa = typeof faixaBruta === 'string' ? faixaBruta.trim() : '';
+
+  if (!faixa) {
+    return { aberta: false, horarioHoje: 'Horário não informado' };
+  }
+
+  const partes = faixa.split('-');
+  if (partes.length !== 2) {
+    return { aberta: false, horarioHoje: faixa };
+  }
+
+  const inicio = minutosDoDia(partes[0]);
+  const fim = minutosDoDia(partes[1]);
+  if (inicio === null || fim === null) {
+    return { aberta: false, horarioHoje: faixa };
+  }
+
+  const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+  return {
+    aberta: minutosAgora >= inicio && minutosAgora < fim,
+    horarioHoje: faixa,
+  };
+}

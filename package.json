@@ -12,7 +12,8 @@
     "db:reset": "pnpm exec supabase db reset",
     "db:types": "pnpm exec supabase gen types typescript --local > packages/shared/src/database.types.ts",
     "lint": "eslint .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "node --test packages/shared/src/utils.test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

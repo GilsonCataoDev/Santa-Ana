@@ -1,3 +1,3 @@
-export * from './database.types';
-export * from './utils';
-export * from './schemas';
+export * from './database.types.ts';
+export * from './utils.ts';
+export * from './schemas.ts';

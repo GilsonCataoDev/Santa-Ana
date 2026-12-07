@@ -21,9 +21,9 @@ farmacia-santa-ana-app/
 │   ├── shared/           # Tipos gerados do Supabase, schemas Zod e utilitários
 │   └── ui/               # Tokens visuais e componentes base (Button, Card, Badge, Input)
 ├── supabase/
-│   ├── migrations/       # SQL versionado (0001_schema.sql)
-│   ├── functions/        # Edge Functions Deno (importar-estoque, pagamento-webhook)
-│   └── seed.sql          # Dados de exemplo (2 filiais, 8 zonas, 20 produtos)
+│   ├── migrations/       # SQL versionado (0001 a 0005)
+│   ├── functions/        # Edge Functions Deno (importar-estoque, criar-pagamento-pix, pagamento-webhook)
+│   └── seed.sql          # Dados de exemplo (2 filiais, 8 zonas, 20 produtos, usuários demo)
 ├── .env.example
 └── package.json
 ```
@@ -67,7 +67,7 @@ Copy-Item .env.example apps\painel\.env.local
 
 ## 4. Rodar migrations e seed
 
-Para recriar o banco local aplicando `supabase/migrations/0001_schema.sql` e `supabase/seed.sql`:
+Para recriar o banco local aplicando todas as migrations (`0001_schema.sql` até `0005_pix_expiracao_e_pdv.sql`) e `supabase/seed.sql`:
 
 ```powershell
 pnpm db:reset
@@ -77,9 +77,10 @@ Principais regras garantidas diretamente no Postgres:
 
 - Bloqueio por trigger de produtos `controlado` e `antimicrobiano` em `item_pedido`.
 - Auditoria automática em `evento_pedido` a cada criação/mudança de status do pedido.
-- View pública `catalogo_filial` exibindo apenas produtos com `vendavel_app = true` e `qtd >= 2`.
-- RLS ativo em todas as 13 tabelas e bucket privado `receitas` no Storage.
-- Realtime habilitado na tabela `pedido`.
+- Estorno automático de estoque ao cancelar ou expirar pedido (`trg_estornar_estoque_cancelamento`).
+- View `catalogo_filial` exibindo apenas itens com `qtd >= 2`, ocultando `controlado`, marcando `antimicrobiano` como _Disponível apenas na loja_ e removendo `preco_promo` de itens que exigem receita (RDC 44).
+- RLS ativo em todas as 13 tabelas, bucket privado `receitas` no Storage e retenção LGPD de 6 meses (`expurgar_receitas_expiradas()`).
+- Realtime habilitado em `pedido`, `receita` e `pagamento`.
 
 ## 5. Gerar tipos TypeScript para `packages/shared`
 
@@ -113,8 +114,29 @@ pnpm dev:painel
 | `pnpm db:types`     | Gera `packages/shared/src/database.types.ts` a partir do banco local |
 | `pnpm lint`         | Executa ESLint em todo o monorepo                                    |
 | `pnpm format:check` | Verifica formatação com Prettier                                     |
+| `pnpm test`         | Executa os testes unitários de `@santa-ana/shared` (`node --test`)   |
 
-## Edge Functions (esqueletos)
+## Edge Functions
 
-- `supabase/functions/importar-estoque/index.ts`: recebe CSV do A7Pharma (Alpha7) com mapeamento configurável de colunas (TODO: autenticação admin e upsert por EAN).
-- `supabase/functions/pagamento-webhook/index.ts`: recebe notificação Pix (Mercado Pago) sem chamar o gateway externo nesta etapa (TODO: validação HMAC e atualização de `pagamento` / `pedido`).
+- `supabase/functions/importar-estoque/index.ts`: valida JWT de `admin` da filial, interpreta CSV exportado do A7Pharma (com mapeamento configurável de colunas) e faz upsert em `produto` e `estoque_filial`.
+- `supabase/functions/criar-pagamento-pix/index.ts`: gera cobrança Pix no Mercado Pago (ou em modo simulação local quando `MERCADOPAGO_ACCESS_TOKEN` não estiver configurada) e salva em `pagamento`.
+- `supabase/functions/pagamento-webhook/index.ts`: valida assinatura HMAC-SHA256 (`MERCADOPAGO_WEBHOOK_SECRET`), consulta o pagamento no Mercado Pago quando necessário e confirma o pedido em `aguardando_pagamento`.
+
+## Checklist de Deploy (Produção)
+
+1. **Supabase Cloud:** criar projeto, vincular via `supabase link` e aplicar migrations com `supabase db push` (não rodar `seed.sql` de demo em produção; cadastrar CNPJ, AFE, CRF, WhatsApp e zonas reais de Ribeirão e Garanhuns).
+2. **Edge Functions e Secrets:** publicar `importar-estoque`, `criar-pagamento-pix` e `pagamento-webhook` definindo `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` e `MERCADOPAGO_NOTIFICATION_URL` no cofre de secrets do Supabase.
+3. **Agendamentos (`pg_cron`):** agendar `SELECT public.expirar_pedidos_pendentes(30, 24);` a cada 15 minutos e `SELECT public.expurgar_receitas_expiradas();` diariamente (LGPD 6 meses).
+4. **Front-end (Vercel/Cloudflare Pages):** publicar `apps/cliente` (domínio principal para bio do Instagram) e `apps/painel` (subdomínio interno da equipe) com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` de produção.
+
+## Usuários de demonstração (apenas local)
+
+Criados pelo `supabase/seed.sql` (senha padrão `123456`):
+
+- **Cliente:** `cliente@santaana.local`
+- **Admin Ribeirão-PE:** `admin.ribeirao@santaana.local`
+- **Farmacêutico Ribeirão-PE:** `farma.ribeirao@santaana.local`
+- **Atendente Ribeirão-PE:** `atendente.ribeirao@santaana.local`
+- **Entregador Ribeirão-PE:** `entregador.ribeirao@santaana.local`
+- **Admin Garanhuns-PE:** `admin.garanhuns@santaana.local`
+- **Farmacêutico Garanhuns-PE:** `farma.garanhuns@santaana.local`

@@ -8,6 +8,7 @@ dist/
 Thumbs.db
 supabase/.temp/
 supabase/.branches/
+supabase/snippets/
 .vscode/*
 !.vscode/extensions.json
 coverage/
