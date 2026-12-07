@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"filial": {
                   Row: {
-                    "afe": string,"ativa": boolean,"cidade": string,"cnpj": string,"crf": string,"endereco": string,"farmaceutico_nome": string,"horarios": NonNullable<Json>,"id": string,"lat": number | null,"lng": number | null,"nome": string
+                    "afe": string,"ativa": boolean,"cep_prefixo": string | null,"cidade": string,"cnpj": string,"crf": string,"endereco": string,"farmaceutico_nome": string,"horarios": NonNullable<Json>,"id": string,"lat": number | null,"lng": number | null,"nome": string,"whatsapp": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "afe": string,"ativa"?: boolean,"cidade": string,"cnpj": string,"crf": string,"endereco": string,"farmaceutico_nome": string,"horarios"?: NonNullable<Json>,"id"?: string,"lat"?: number | null,"lng"?: number | null,"nome": string
+                    "afe": string,"ativa"?: boolean,"cep_prefixo"?: string | null,"cidade": string,"cnpj": string,"crf": string,"endereco": string,"farmaceutico_nome": string,"horarios"?: NonNullable<Json>,"id"?: string,"lat"?: number | null,"lng"?: number | null,"nome": string,"whatsapp"?: string
                   }
                   Update: {
-                    "afe"?: string,"ativa"?: boolean,"cidade"?: string,"cnpj"?: string,"crf"?: string,"endereco"?: string,"farmaceutico_nome"?: string,"horarios"?: NonNullable<Json>,"id"?: string,"lat"?: number | null,"lng"?: number | null,"nome"?: string
+                    "afe"?: string,"ativa"?: boolean,"cep_prefixo"?: string | null,"cidade"?: string,"cnpj"?: string,"crf"?: string,"endereco"?: string,"farmaceutico_nome"?: string,"horarios"?: NonNullable<Json>,"id"?: string,"lat"?: number | null,"lng"?: number | null,"nome"?: string,"whatsapp"?: string
                   }
                   Relationships: [
                     
@@ -336,7 +336,7 @@ isOneToOne: false
           Views: {
             "catalogo_filial": {
                   Row: {
-                    "atualizado_em": string,"categoria": string,"ean": string,"exige_receita": boolean,"filial_cidade": string,"filial_id": string,"filial_nome": string,"imagem_url": string | null,"marca": string,"nome": string,"preco": number,"preco_promo": number | null,"produto_id": string,"qtd": number,"tipo_regulatorio": Database["public"]['Enums']["tipo_regulatorio"]
+                    "atualizado_em": string,"categoria": string,"ean": string,"exige_receita": boolean,"filial_cidade": string,"filial_id": string,"filial_nome": string,"imagem_url": string | null,"marca": string,"nome": string,"preco": number,"preco_promo": number | null,"produto_id": string,"qtd": number,"tipo_regulatorio": Database["public"]['Enums']["tipo_regulatorio"],"vendavel_app": boolean
                   }
                   ComputedFields: never
                   Relationships: [
@@ -345,14 +345,98 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "eh_farmaceutico_da_filial":
+            "avaliar_receita":
+{ Args: { "p_decisao": Database["public"]['Enums']["status_receita"],"p_expira_em"?: string,"p_motivo"?: string,"p_receita_id": string }; Returns: {
+              "cliente_id": string,
+"conferida_entrega": boolean,
+"expira_em": string | null,
+"farmaceutico_id": string | null,
+"id": string,
+"motivo": string | null,
+"pedido_id": string,
+"status": Database["public"]['Enums']["status_receita"],
+"storage_path": string,
+"validada_em": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "receita"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"avancar_status_pedido":
+{ Args: { "p_novo_status": Database["public"]['Enums']["status_pedido"],"p_pedido_id": string }; Returns: {
+              "cliente_id": string,
+"created_at": string,
+"desconto": number,
+"endereco_snapshot": Json | null,
+"filial_id": string,
+"forma_pagamento": string,
+"frete": number,
+"id": string,
+"numero": number,
+"observacao": string | null,
+"status": Database["public"]['Enums']["status_pedido"],
+"subtotal": number,
+"tipo_entrega": string,
+"total": number,
+"troco_para": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "pedido"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"confirmar_conferencia_receita_entrega":
+{ Args: { "p_pedido_id": string }; Returns: undefined
+                           },
+"criar_pedido":
+{ Args: { "p_endereco_id"?: string,"p_filial_id": string,"p_forma_pagamento": string,"p_itens": Json,"p_observacao"?: string,"p_tipo_entrega": string,"p_troco_para"?: number }; Returns: {
+              "cliente_id": string,
+"created_at": string,
+"desconto": number,
+"endereco_snapshot": Json | null,
+"filial_id": string,
+"forma_pagamento": string,
+"frete": number,
+"id": string,
+"numero": number,
+"observacao": string | null,
+"status": Database["public"]['Enums']["status_pedido"],
+"subtotal": number,
+"tipo_entrega": string,
+"total": number,
+"troco_para": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "pedido"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"eh_farmaceutico_da_filial":
 { Args: { "p_filial_id": string }; Returns: boolean
+                           },
+"expirar_pedidos_pendentes":
+{ Args: { "p_horas_receita"?: number,"p_min_pix"?: number }; Returns: number
+                           },
+"expurgar_receitas_expiradas":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "meu_papel_loja":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["papel_loja"]
                            },
 "minha_filial_loja":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"registrar_acesso_receita":
+{ Args: { "p_receita_id": string }; Returns: undefined
+                           },
+"resumo_mensal_filial":
+{ Args: { "p_ano": number,"p_filial_id": string,"p_mes": number }; Returns: {
+              "faturamento_bruto": number,"pedidos_cancelados": number,"pedidos_concluidos": number,"ticket_medio": number,"total_pedidos": number
+            }[]
                            }
           }
           Enums: {
